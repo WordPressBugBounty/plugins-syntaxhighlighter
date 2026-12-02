@@ -4,7 +4,7 @@
 
 Plugin Name:  SyntaxHighlighter Evolved
 Plugin URI:   https://alex.blog/wordpress-plugins/syntaxhighlighter/
-Version:      3.7.3
+Version:      3.7.4
 Description:  Easily post syntax-highlighted code to your site without having to modify the code at all. Uses Alex Gorbatchev's <a href="http://alexgorbatchev.com/SyntaxHighlighter/">SyntaxHighlighter</a>. Includes a new editor block.
 Author:       Alex Mills (Viper007Bond)
 Author URI:   https://alex.blog/
@@ -19,7 +19,7 @@ Requires PHP: 7.0
 
 class SyntaxHighlighter {
 	// All of these variables are private. Filters are provided for things that can be modified.
-	public $pluginver            = '3.7.3';  // Plugin version
+	public $pluginver            = '3.7.4';  // Plugin version
 	public $agshver              = false;    // Alex Gorbatchev's SyntaxHighlighter version (dynamically set below due to v2 vs v3)
 	public $shfolder             = false;    // Controls what subfolder to load SyntaxHighlighter from (v2 or v3)
 	public $settings             = array();  // Contains the user's settings
@@ -33,6 +33,7 @@ class SyntaxHighlighter {
 	public $content_save_pre_ran = false;    // It's possible for the "content_save_pre" filter to run multiple times, so keep track
 	public $brush_names          = array();  // Array of brush names for use.
 	public $specialchars         = array(); // Array of special characters to be encoded.
+	public $parsing_shortcodes   = false;    // Whether SyntaxHighlighter::shortcode_hack() is parsing this plugin's shortcodes right now
 
 	function __construct() {
 		if ( ! function_exists( 'do_shortcodes_in_html_tags' ) )
@@ -42,6 +43,7 @@ class SyntaxHighlighter {
 		load_plugin_textdomain( 'syntaxhighlighter' );
 
 		// Display hooks
+		add_filter( 'pre_do_shortcode_tag', array( $this, 'leave_shortcodes_as_written' ), 10, 4 );
 		add_filter( 'the_content', array( $this, 'parse_shortcodes' ), 7 ); // Posts
 		add_filter( 'comment_text', array( $this, 'parse_shortcodes_comment' ), 7 ); // Comments
 		add_filter( 'bp_get_the_topic_post_content', array( $this, 'parse_shortcodes' ), 7 ); // BuddyPress
@@ -649,20 +651,64 @@ class SyntaxHighlighter {
 
 
 	/**
-	 * Returns all shortcodes not handled by SyntaxHighlighter unchanged, so they
-	 * can be processed by their original handlers after SyntaxHighlighter has
-	 * run.
+	 * Leaves this plugin's shortcodes in the content exactly as they were written, unless they have code to highlight.
+	 *
+	 * All of this plugin's shortcodes are registered with a placeholder callback, so that WordPress knows about them.
+	 * Many of them are short language names, such as `[c]` and `[go]`. Without this, any text that looks like one of
+	 * them would be replaced with the nothing that the placeholder returns. It's left alone in two cases:
+	 *
+	 * - When someone other than this plugin is parsing shortcodes, such as do_shortcode() running on the post content.
+	 *   By then this plugin has turned all of the code into HTML, so anything that is left isn't code.
+	 * - When there's a tag without a closing tag, such as the `[c]` in `data[c]`. There's no code to highlight in it.
+	 *   WordPress does pair such a tag with a closing tag of the same name later in the content, if there is one.
+	 *
+	 * A shortcode with one of these names that another plugin has registered is none of this plugin's business.
+	 *
+	 * @since 3.7.4
+	 *
+	 * @param false|string $output The shortcode's output, or false to have the shortcode's callback make it.
+	 * @param string       $tag    The name of the shortcode.
+	 * @param array|string $attr   The shortcode's attributes.
+	 * @param array        $m      The regular expression match for the shortcode.
+	 *
+	 * @return false|string The shortcode as it was written, or $output.
+	 */
+	public function leave_shortcodes_as_written( $output, $tag, $attr, $m ) {
+		global $shortcode_tags;
+
+		// Another filter has already decided what this shortcode's output is
+		if ( false !== $output ) {
+			return $output;
+		}
+
+		// While this plugin parses its shortcodes, they are the only ones registered
+		if ( $this->parsing_shortcodes ) {
+			// What the match is when there is no closing tag. "[/tag]" can't be searched for, as it can be in an attribute.
+			$without_closing_tag = $m[1] . '[' . $m[2] . $m[3] . $m[4] . ']' . $m[6];
+
+			return ( $m[0] === $without_closing_tag ) ? $m[0] : $output;
+		}
+
+		// Otherwise, only the placeholders are this plugin's. Another plugin may have replaced one with a shortcode of its own.
+		if ( ! isset( $shortcode_tags[ $tag ] ) || '__return_empty_string' !== $shortcode_tags[ $tag ] || ! in_array( $tag, $this->shortcodes, true ) ) {
+			return $output;
+		}
+
+		return $m[0];
+	}
+
+	/**
+	 * No longer used. Shortcodes that aren't this plugin's are no longer registered while this plugin parses its own.
+	 *
+	 * @deprecated 3.7.4
 	 *
 	 * @param mixed $output The shortcode's returned value (false by default).
-	 * @param string $tag The name of the shortcode.
-	 * @param array|null $attr The shortcode attributes.
-	 * @param array $m Regular expression match array.
-	 * @return string|false Return the matched shortcode as-is for all shortcodes not handled by SyntaxHighlighter, returns $output otherwise.
+	 *
+	 * @return mixed $output, unchanged.
 	 */
-	function pre_do_shortcode_shortcode_hack_skip_others( $output, $tag, $attr, $m ) {
-		if ( ! in_array( $tag, $this->shortcodes, true ) ) {
-			return $m[0];
-		}
+	public function pre_do_shortcode_shortcode_hack_skip_others( $output ) {
+		_deprecated_function( __METHOD__, '3.7.4' );
+
 		return $output;
 	}
 
@@ -677,11 +723,10 @@ class SyntaxHighlighter {
 	 *
 	 * First we need to clear out all existing shortcodes, then register
 	 * just this plugin's ones, process them, and then restore the original
-	 * list of shortcodes. Additionally, we have to add another hack to other
-	 * shortcodes, such as [gallery], to return the entire shortcode string as
-	 * it appears in the original content to allow SyntaxHighlighter's shortcode
-	 * strings (e.g., [c]) be used within other shortcodes without interference
-	 * from SyntaxHighlighter.
+	 * list of shortcodes. Other shortcodes aren't registered while that happens,
+	 * so they are left as they are, and code inside of them is still processed.
+	 * Tags that only look like this plugin's shortcodes, such as the [c] in
+	 * data[c], are left alone by SyntaxHighlighter::leave_shortcodes_as_written().
 	 *
 	 * To make matters more complicated, if someone has done [[code]foo[/code]]
 	 * in order to display the shortcode (not render it), then do_shortcode()
@@ -708,8 +753,9 @@ class SyntaxHighlighter {
 			return $content;
 		}
 
-		// Backup current registered shortcodes and clear them all out (we do not backup our own, because we will add and parse them below)
-		$orig_shortcode_tags = array_diff_key( $shortcode_tags, array_flip( $this->shortcodes ) );
+		// Backup current registered shortcodes and clear them all out
+		$orig_shortcode_tags = $shortcode_tags;
+		$was_parsing         = $this->parsing_shortcodes;
 		remove_all_shortcodes();
 
 		// Register all of this plugin's shortcodes
@@ -717,15 +763,33 @@ class SyntaxHighlighter {
 			add_shortcode( $shortcode, $callback );
 		}
 
-		// Register all other shortcodes, ensuring their content remains unchanged using yet another hack.
-		foreach ( $orig_shortcode_tags as $shortcode_tagname => $shortcode ) {
-			add_shortcode( $shortcode_tagname, '__return_empty_string' );
-		}
-		add_filter( 'pre_do_shortcode_tag', array( $this, 'pre_do_shortcode_shortcode_hack_skip_others' ), 10, 4 );
+		$this->parsing_shortcodes = true;
 
+		try {
+			$content = $this->parse_registered_shortcodes( $content, $ignore_html );
+		} finally {
+			// Put the original shortcodes back, including this plugin's placeholders
+			$shortcode_tags           = $orig_shortcode_tags; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
+			$this->parsing_shortcodes = $was_parsing;
+		}
+
+		return $content;
+	}
+
+
+	/**
+	 * Parses the shortcodes that are registered right now, which are only this plugin's ones.
+	 *
+	 * @since 3.7.4
+	 *
+	 * @param string $content     The post content.
+	 * @param bool   $ignore_html When true, shortcodes inside HTML elements will be skipped.
+	 *
+	 * @return string The filtered content.
+	 */
+	private function parse_registered_shortcodes( $content, $ignore_html ) {
 		$regex = '/' . get_shortcode_regex() . '/';
 
-		// Parse the shortcodes (only this plugins's are registered)
 		if ( $ignore_html ) {
 			// Extra escape escaped shortcodes because do_shortcode_tag() called by do_shortcode() is going to strip a pair of square brackets when it runs
 			$content = preg_replace_callback(
@@ -746,10 +810,6 @@ class SyntaxHighlighter {
 				$content
 			);
 		}
-
-		// Put the original shortcodes back, and remove the hacky pre_do_shortcode_tag filter
-		$shortcode_tags = $orig_shortcode_tags;
-		remove_filter('pre_do_shortcode_tag', array($this, 'pre_do_shortcode_shortcode_hack_skip_others'), 10);
 
 		return $content;
 	}
@@ -1231,7 +1291,7 @@ class SyntaxHighlighter {
 	 *
 	 * @return string Comma-separated line numbers.
 	 */
-	function expand_highlight_ranges( $value, $first_line, $last_line ) {
+	public function expand_highlight_ranges( $value, $first_line, $last_line ) {
 		$highlights = array();
 		$ranges     = array();
 
@@ -1322,21 +1382,19 @@ class SyntaxHighlighter {
 		else {
 			$atts = $this->attributefix( $atts );
 
-			// Check for the "language" attribute
-			if ( false !== $atts['language'] )
+			if ( false !== $atts['language'] ) {
+				// Check for the "language" attribute
 				$lang = $atts['language'];
-
-			// Check for the "lang" attribute
-			elseif ( false !== $atts['lang'] )
+			} elseif ( false !== $atts['lang'] ) {
+				// Check for the "lang" attribute
 				$lang = $atts['lang'];
-
-			// Check for the "type" attribute, but only use it when it's a language we know
-			elseif ( false !== $atts['type'] && isset( $this->brushes[ strtolower( $atts['type'] ) ] ) )
+			} elseif ( false !== $atts['type'] && isset( $this->brushes[ strtolower( $atts['type'] ) ] ) ) {
+				// Check for the "type" attribute, but only use it when it's a language we know
 				$lang = $atts['type'];
-
-			// Default to plain text
-			else
+			} else {
+				// Default to plain text
 				$lang = 'text';
+			}
 
 			// All language aliases are lowercase
 			$lang = strtolower( $lang );
@@ -1405,6 +1463,9 @@ class SyntaxHighlighter {
 			'tab-size'         => 32,   // The number of spaces a tab is replaced with
 		);
 
+		// Parameters whose values are sanitized in their own way below
+		$sanitized_parameters = array( 'class-name', 'pad-line-numbers' );
+
 		$title = '';
 
 		// The numbers of the first and last lines of code, which line ranges to highlight are limited to
@@ -1457,12 +1518,13 @@ class SyntaxHighlighter {
 			// Special sanitization for "pad-line-numbers"
 			if ( 'pad-line-numbers' == $key ) {
 				$value = strtolower( $value );
-				if ( 'true' === $value || '1' === $value )
+				if ( 'true' === $value || '1' === $value ) {
 					$value = 'true';
-				elseif ( 'false' === $value || '0' === $value )
+				} elseif ( 'false' === $value || '0' === $value ) {
 					$value = 'false';
-				else
+				} else {
 					$value = max( 0, min( $integer_limits[ $key ], (int) $value ) );
+				}
 			}
 
 			// Add % sign to "font-size"
@@ -1489,16 +1551,29 @@ class SyntaxHighlighter {
 				continue;
 			}
 
-			// Don't allow HTML in the title parameter
-			if ( 'title' == $key ) {
+			/*
+			 * The title is free text, so it's only ever passed in the title attribute, which is where the highlighter
+			 * scripts read it from. They read anything in the class that looks like "name: value" as a parameter,
+			 * so text in there could set any parameter to any value.
+			 */
+			if ( 'title' === $key ) {
+				// Don't allow HTML in the title parameter
 				$value = strip_tags( html_entity_decode( strip_tags( $value ) ) );
+
+				// Not for feeds
+				if ( '' !== $value && ! is_feed() ) {
+					$title = ' title="' . esc_attr( $value ) . '"';
+				}
+
+				continue;
+			}
+
+			// Any other parameter can only have a single word as its value, for the same reason. Anything else is ditched.
+			if ( ! in_array( $key, $sanitized_parameters, true ) && ! preg_match( '/^[\w%#-]+$/D', (string) $value ) ) {
+				continue;
 			}
 
 			$params[] = "$key: $value;";
-
-			// Set the title variable if the title parameter is set (but not for feeds)
-			if ( 'title' == $key && ! is_feed() )
-				$title = ' title="' . esc_attr( $value ) . '"';
 		}
 
 		$code = ( false === strpos( $code, '<' ) && false === strpos( $code, '>' ) && 2 == $this->get_code_format( $post ) ) ? strip_tags( $code ) : htmlspecialchars( $code );

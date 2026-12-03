@@ -4,7 +4,7 @@
 
 Plugin Name:  SyntaxHighlighter Evolved
 Plugin URI:   https://alex.blog/wordpress-plugins/syntaxhighlighter/
-Version:      3.7.4
+Version:      3.7.5
 Description:  Easily post syntax-highlighted code to your site without having to modify the code at all. Uses Alex Gorbatchev's <a href="http://alexgorbatchev.com/SyntaxHighlighter/">SyntaxHighlighter</a>. Includes a new editor block.
 Author:       Alex Mills (Viper007Bond)
 Author URI:   https://alex.blog/
@@ -12,14 +12,14 @@ Text Domain:  syntaxhighlighter
 License:      GPL2+
 License URI:  https://www.gnu.org/licenses/gpl-2.0.html
 Requires at least: 5.7
-Tested up to: 6.7
+Tested up to: 7.1
 Requires PHP: 7.0
 
 **************************************************************************/
 
 class SyntaxHighlighter {
 	// All of these variables are private. Filters are provided for things that can be modified.
-	public $pluginver            = '3.7.4';  // Plugin version
+	public $pluginver            = '3.7.5';  // Plugin version
 	public $agshver              = false;    // Alex Gorbatchev's SyntaxHighlighter version (dynamically set below due to v2 vs v3)
 	public $shfolder             = false;    // Controls what subfolder to load SyntaxHighlighter from (v2 or v3)
 	public $settings             = array();  // Contains the user's settings
@@ -128,7 +128,7 @@ class SyntaxHighlighter {
 
 		// phpcs:disable Generic.Functions.FunctionCallArgumentSpacing.TooMuchSpaceAfterComma, PEAR.Functions.FunctionCallSignature.SpaceBeforeCloseBracket
 		// Register brush scripts
-		wp_register_script( 'syntaxhighlighter-core',             plugins_url( $this->shfolder . '/scripts/shCore.js',            __FILE__ ), array(),                           $this->agshver );
+		wp_register_script( 'syntaxhighlighter-core',             plugins_url( $this->shfolder . '/scripts/shCore.js',            __FILE__ ), array(),                           $this->agshver . '-' . $this->pluginver, false );
 		wp_register_script( 'syntaxhighlighter-brush-as3',        plugins_url( $this->shfolder . '/scripts/shBrushAS3.js',        __FILE__ ), array( 'syntaxhighlighter-core' ), $this->agshver );
 		wp_register_script( 'syntaxhighlighter-brush-arduino',    plugins_url( $this->shfolder . '/scripts/shBrushArduino.js',    __FILE__ ), array( 'syntaxhighlighter-core' ), $this->agshver );
 		wp_register_script( 'syntaxhighlighter-brush-bash',       plugins_url( $this->shfolder . '/scripts/shBrushBash.js',       __FILE__ ), array( 'syntaxhighlighter-core' ), $this->agshver );
@@ -148,14 +148,14 @@ class SyntaxHighlighter {
 		wp_register_script( 'syntaxhighlighter-brush-perl',       plugins_url( $this->shfolder . '/scripts/shBrushPerl.js',       __FILE__ ), array( 'syntaxhighlighter-core' ), $this->agshver );
 		wp_register_script( 'syntaxhighlighter-brush-php',        plugins_url( $this->shfolder . '/scripts/shBrushPhp.js',        __FILE__ ), array( 'syntaxhighlighter-core' ), $this->agshver );
 		wp_register_script( 'syntaxhighlighter-brush-plain',      plugins_url( $this->shfolder . '/scripts/shBrushPlain.js',      __FILE__ ), array( 'syntaxhighlighter-core' ), $this->agshver );
-		wp_register_script( 'syntaxhighlighter-brush-powershell', plugins_url( $this->shfolder . '/scripts/shBrushPowerShell.js', __FILE__ ), array( 'syntaxhighlighter-core' ), $this->agshver );
-		wp_register_script( 'syntaxhighlighter-brush-python',     plugins_url( $this->shfolder . '/scripts/shBrushPython.js',     __FILE__ ), array( 'syntaxhighlighter-core' ), $this->agshver );
+		wp_register_script( 'syntaxhighlighter-brush-powershell', plugins_url( $this->shfolder . '/scripts/shBrushPowerShell.js', __FILE__ ), array( 'syntaxhighlighter-core' ), $this->agshver . '-' . $this->pluginver, false );
+		wp_register_script( 'syntaxhighlighter-brush-python',     plugins_url( $this->shfolder . '/scripts/shBrushPython.js',     __FILE__ ), array( 'syntaxhighlighter-core' ), $this->agshver . '-' . $this->pluginver, false );
 		wp_register_script( 'syntaxhighlighter-brush-ruby',       plugins_url( $this->shfolder . '/scripts/shBrushRuby.js',       __FILE__ ), array( 'syntaxhighlighter-core' ), $this->agshver );
 		wp_register_script( 'syntaxhighlighter-brush-scala',      plugins_url( $this->shfolder . '/scripts/shBrushScala.js',      __FILE__ ), array( 'syntaxhighlighter-core' ), $this->agshver );
 		wp_register_script( 'syntaxhighlighter-brush-sql',        plugins_url( $this->shfolder . '/scripts/shBrushSql.js',        __FILE__ ), array( 'syntaxhighlighter-core' ), $this->agshver );
 		wp_register_script( 'syntaxhighlighter-brush-swift',      plugins_url( $this->shfolder . '/scripts/shBrushSwift.js',      __FILE__ ), array( 'syntaxhighlighter-core' ), $this->agshver );
 		wp_register_script( 'syntaxhighlighter-brush-vb',         plugins_url( $this->shfolder . '/scripts/shBrushVb.js',         __FILE__ ), array( 'syntaxhighlighter-core' ), $this->agshver );
-		wp_register_script( 'syntaxhighlighter-brush-xml',        plugins_url( $this->shfolder . '/scripts/shBrushXml.js',        __FILE__ ), array( 'syntaxhighlighter-core' ), $this->agshver );
+		wp_register_script( 'syntaxhighlighter-brush-xml',        plugins_url( $this->shfolder . '/scripts/shBrushXml.js',        __FILE__ ), array( 'syntaxhighlighter-core' ), $this->agshver . '-' . $this->pluginver, false );
 		wp_register_script( 'syntaxhighlighter-brush-yaml',       plugins_url( $this->shfolder . '/scripts/shBrushYaml.js',       __FILE__ ), array( 'syntaxhighlighter-core' ), $this->agshver );
 
 		// Register some popular third-party brushes
@@ -163,7 +163,7 @@ class SyntaxHighlighter {
 		wp_register_script( 'syntaxhighlighter-brush-fsharp',     plugins_url( 'third-party-brushes/shBrushFSharp.js',            __FILE__ ), array( 'syntaxhighlighter-core' ), '20091003'     );
 		wp_register_script( 'syntaxhighlighter-brush-latex',      plugins_url( 'third-party-brushes/shBrushLatex.js',             __FILE__ ), array( 'syntaxhighlighter-core' ), '20090613'     );
 		wp_register_script( 'syntaxhighlighter-brush-matlabkey',  plugins_url( 'third-party-brushes/shBrushMatlabKey.js',         __FILE__ ), array( 'syntaxhighlighter-core' ), '20091209'     );
-		wp_register_script( 'syntaxhighlighter-brush-objc',       plugins_url( 'third-party-brushes/shBrushObjC.js',              __FILE__ ), array( 'syntaxhighlighter-core' ), '20091207'     );
+		wp_register_script( 'syntaxhighlighter-brush-objc',       plugins_url( 'third-party-brushes/shBrushObjC.js',              __FILE__ ), array( 'syntaxhighlighter-core' ), '20091207-' . $this->pluginver, false );
 		wp_register_script( 'syntaxhighlighter-brush-r',          plugins_url( 'third-party-brushes/shBrushR.js',                 __FILE__ ), array( 'syntaxhighlighter-core' ), '20100919'     );
 
 		// Register theme stylesheets
@@ -600,16 +600,10 @@ class SyntaxHighlighter {
 
 	// Add the custom TinyMCE plugin which wraps plugin shortcodes in <pre> in TinyMCE
 	function add_tinymce_plugin( $plugins ) {
-		global $tinymce_version;
-
 		add_action( 'admin_print_footer_scripts', array( $this, 'output_shortcodes_for_tinymce' ), 9 );
 
-		if ( substr( $tinymce_version, 0, 1 ) < 4 ) {
-			$plugins['syntaxhighlighter'] = plugins_url( 'syntaxhighlighter_mce.js', __FILE__ );
-		} else {
-			$plugins['syntaxhighlighter'] = add_query_arg( 'ver', $this->pluginver, plugins_url( 'syntaxhighlighter_mce-4.js', __FILE__ ) );
-			wp_enqueue_script( 'syntaxhighlighter', plugins_url( 'syntaxhighlighter.js', __FILE__ ), array(), false, true );
-		}
+		$plugins['syntaxhighlighter'] = add_query_arg( 'ver', $this->pluginver, plugins_url( 'syntaxhighlighter_mce-4.js', __FILE__ ) );
+		wp_enqueue_script( 'syntaxhighlighter', plugins_url( 'syntaxhighlighter.js', __FILE__ ), array(), $this->pluginver, true );
 
 		return $plugins;
 	}
@@ -873,7 +867,7 @@ class SyntaxHighlighter {
 
 	// HTML entity encode the contents of shortcodes
 	function encode_shortcode_contents( $content ) {
-		return $this->shortcode_hack( $content, array( $this, 'encode_shortcode_contents_callback' ), false );
+		return $this->transform_shortcode_contents( $content, array( $this, 'encode_code' ) );
 	}
 
 
@@ -906,24 +900,90 @@ class SyntaxHighlighter {
 
 	// HTML entity decode the contents of shortcodes
 	function decode_shortcode_contents( $content ) {
-		return $this->shortcode_hack( $content, array( $this, 'decode_shortcode_contents_callback' ), false );
+		return $this->transform_shortcode_contents( $content, array( $this, 'decode_code' ) );
+	}
+
+
+	/**
+	 * Runs a function on the code inside each of this plugin's shortcodes, and leaves everything else as it was written.
+	 *
+	 * The opening tag is never rebuilt. Attribute values can hold text such as "\x5d" that WordPress unescapes when it
+	 * parses them, so writing a tag back out from its parsed attributes can move where the tag ends. Then the code
+	 * that was decoded for editing ends up outside the shortcode when it's saved, and is saved without being encoded.
+	 *
+	 * @since 3.7.5
+	 *
+	 * @param string   $content   The content, such as a post or a comment.
+	 * @param callable $transform Takes the code inside a shortcode and returns what to replace it with.
+	 *
+	 * @return string The content with the code in this plugin's shortcodes transformed.
+	 */
+	private function transform_shortcode_contents( $content, $transform ) {
+		// Regex is slow. Let's do some strpos() checks first.
+		if ( ! $this->string_has_shortcodes( $content, $this->shortcodes ) ) {
+			return $content;
+		}
+
+		return preg_replace_callback(
+			'/' . get_shortcode_regex( $this->shortcodes ) . '/',
+			function ( $m ) use ( $transform ) {
+				$opening_tag = $m[1] . '[' . $m[2] . $m[3] . $m[4] . ']';
+
+				// An escaped shortcode, such as [[code]...[/code]], is text. So is a tag without a closing tag.
+				if ( ( '[' === $m[1] && ']' === $m[6] ) || $m[0] === $opening_tag . $m[6] ) {
+					return $m[0];
+				}
+
+				return $opening_tag . call_user_func( $transform, $m[5] ) . '[/' . $m[2] . ']' . $m[6];
+			},
+			$content
+		);
+	}
+
+
+	/**
+	 * HTML entity encodes code so that it can be saved, such as by a user who can't post HTML.
+	 *
+	 * @since 3.7.5
+	 *
+	 * @param string $code The code as it was typed.
+	 *
+	 * @return string The encoded code.
+	 */
+	private function encode_code( $code ) {
+		// The flags are PHP 8.1's defaults. Older versions of PHP leave single quotes alone without them.
+		$this->encoded = true;
+
+		return str_replace( array_keys( $this->specialchars ), array_values( $this->specialchars ), htmlspecialchars( $code, ENT_QUOTES | ENT_SUBSTITUTE ) );
+	}
+
+
+	/**
+	 * Reverses SyntaxHighlighter::encode_code(), so that the code can be edited.
+	 *
+	 * @since 3.7.5
+	 *
+	 * @param string $code The encoded code.
+	 *
+	 * @return string The code as it was typed.
+	 */
+	private function decode_code( $code ) {
+		return str_replace( array_values( $this->specialchars ), array_keys( $this->specialchars ), htmlspecialchars_decode( $code, ENT_QUOTES ) );
 	}
 
 
 	// The callback function for SyntaxHighlighter::encode_shortcode_contents()
+	// No longer used: it rebuilds the opening tag. Use SyntaxHighlighter::encode_shortcode_contents().
 	function encode_shortcode_contents_callback( $atts, $code = '', $tag = false ) {
-		$this->encoded = true;
-		$code = str_replace( array_keys( $this->specialchars ), array_values( $this->specialchars ), htmlspecialchars( $code ) );
-		return '[' . $tag . $this->atts2string( $atts ) . "]{$code}[/$tag]";
+		return '[' . $tag . $this->atts2string( $atts ) . ']' . $this->encode_code( $code ) . "[/$tag]";
 	}
 
 
 	// The callback function for SyntaxHighlighter::decode_shortcode_contents()
-	// Shortcode attribute values need to not be quoted with TinyMCE disabled for some reason (weird bug)
+	// No longer used: it rebuilds the opening tag. Use SyntaxHighlighter::decode_shortcode_contents().
 	function decode_shortcode_contents_callback( $atts, $code = '', $tag = false ) {
 		$quotes = ( user_can_richedit() ) ? true : false;
-		$code = str_replace( array_values( $this->specialchars ), array_keys( $this->specialchars ), htmlspecialchars_decode( $code ) );
-		return '[' . $tag . $this->atts2string( $atts, $quotes ) . "]{$code}[/$tag]";
+		return '[' . $tag . $this->atts2string( $atts, $quotes ) . ']' . $this->decode_code( $code ) . "[/$tag]";
 	}
 
 
@@ -967,7 +1027,7 @@ class SyntaxHighlighter {
 	// Run SyntaxHighlighter::decode_shortcode_contents_callback() on the contents of the text widget form
 	function widget_text_form( $instance, $widgetclass ) {
 		if ( 'text' == $widgetclass->id_base && ! empty( $instance['syntaxhighlighter_encoded'] ) ) {
-			$instance['text'] = $this->shortcode_hack( $instance['text'], array( $this, 'decode_shortcode_contents_callback' ) );
+			$instance['text'] = $this->decode_shortcode_contents( $instance['text'] );
 		}
 
 		return $instance;
